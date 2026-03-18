@@ -18,7 +18,7 @@ uinput-sys = "0.1"
 custom_derive = "0.1"
 enum_derive   = "0.1"
 
-tokio = { version = "1.37.0", features = ["full"] }
+tokio = { version = "1.37.0", features = ["fs", "io-util"] }
 
 [dependencies.libudev]
 optional = true
@@ -27,3 +27,6 @@ version  = "0.3"
 [features]
 default = ["udev"]
 udev    = ["libudev"]
+
+[dev-dependencies]
+tokio = { version = "1.37.0", features = ["macros", "rt", "rt-multi-thread"] }
