@@ -25,11 +25,11 @@ pub mod device;
 pub use device::Device;
 
 /// Open the default uinput device.
-pub fn default() -> Result<device::Builder, crate::error::Error> {
+pub fn default() -> Result<device::Builder, Error> {
     device::Builder::default()
 }
 
 /// Open the specified uinput device.
-pub fn open<P: AsRef<Path>>(path: P) -> Result<device::Builder, crate::error::Error> {
+pub fn open<P: AsRef<Path>>(path: P) -> Result<device::Builder, Error> {
     device::Builder::open(path)
 }

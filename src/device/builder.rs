@@ -1,6 +1,6 @@
 use crate::{
     event::{self, Code, Kind},
-    Device, Error as UInputError, Event,
+    Device, Event,
 };
 use ffi::*;
 use libc::c_int;
@@ -13,6 +13,8 @@ use std::{os::unix::prelude::FromRawFd, path::Path};
 #[cfg(feature = "udev")]
 use udev;
 
+type Result<T> = core::result::Result<T, crate::Error>;
+
 /// Device builder.
 pub struct Builder {
     file: tokio::fs::File,
@@ -22,7 +24,7 @@ pub struct Builder {
 
 impl Builder {
     /// Create a builder from the specified path.
-    pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, UInputError> {
+    pub fn open<P: AsRef<Path>>(path: P) -> Result<Self> {
         // let mut options = tokio::fs::OpenOptions::new();
         // fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_NONBLOCK, stat::Mode::empty()
         // options.write(true).mode(0);
@@ -42,7 +44,7 @@ impl Builder {
 
     #[cfg(feature = "udev")]
     /// Create a builder from the default path taken from udev.
-    pub fn default() -> Result<Self, UInputError> {
+    pub fn default() -> Result<Self> {
         let context = udev::Context::new()?;
         let mut enumerator = udev::Enumerator::new(&context)?;
 
@@ -52,10 +54,10 @@ impl Builder {
         let device = enumerator
             .scan_devices()?
             .next()
-            .ok_or(UInputError::NotFound)?;
+            .ok_or(crate::Error::NotFound)?;
 
         Ok(Builder::open(
-            device.devnode().ok_or(UInputError::NotFound)?,
+            device.devnode().ok_or(crate::Error::NotFound)?,
         )?)
     }
 
@@ -66,12 +68,12 @@ impl Builder {
     }
 
     /// Set the name.
-    pub fn name<T: AsRef<str>>(mut self, value: T) -> Result<Self, UInputError> {
+    pub fn name<T: AsRef<str>>(mut self, value: T) -> Result<Self> {
         let string = CString::new(value.as_ref())?;
         let bytes = string.as_bytes_with_nul();
 
         if bytes.len() > UINPUT_MAX_NAME_SIZE as usize {
-            UInputError::Nix(nix::Error::from(Errno::EINVAL));
+            crate::Error::Nix(nix::Error::from(Errno::EINVAL));
         }
 
         (&mut self.def.name)[..bytes.len()].clone_from_slice(unsafe { mem::transmute(bytes) });
@@ -104,7 +106,7 @@ impl Builder {
     }
 
     /// Enable the given event.
-    pub fn event<T: Into<Event>>(mut self, value: T) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn event<T: Into<Event>>(mut self, value: T) -> Result<Self> {
         self.abs = None;
 
         match value.into() {
@@ -270,7 +272,7 @@ impl Builder {
     }
 
     /// Create the defined device.
-    pub async fn create(self) -> Result<Device, Box<dyn std::error::Error>> {
+    pub async fn create(self) -> Result<Device> {
         let fd = self.file.as_raw_fd();
         unsafe {
             let ptr = &self.def as *const _ as *const u8;

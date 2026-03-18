@@ -5,6 +5,8 @@ use libc::{gettimeofday, timeval};
 use std::{mem, os::unix::prelude::AsRawFd, ptr, slice};
 use tokio::io::AsyncWriteExt;
 
+type Result = core::result::Result<(), crate::Error>;
+
 /// The virtual device.
 pub struct Device {
     file: tokio::fs::File,
@@ -17,12 +19,7 @@ impl Device {
     }
 
     #[doc(hidden)]
-    pub async fn write(
-        &mut self,
-        kind: c_int,
-        code: c_int,
-        value: c_int,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn write(&mut self, kind: c_int, code: c_int, value: c_int) -> Result {
         unsafe {
             let mut event = input_event {
                 time: timeval {
@@ -47,41 +44,28 @@ impl Device {
     }
 
     /// Synchronize the device.
-    pub async fn synchronize(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn synchronize(&mut self) -> Result {
         self.write(EV_SYN, SYN_REPORT, 0).await
     }
 
     /// Send an event.
-    pub async fn send<T: Into<event::Event>>(
-        &mut self,
-        event: T,
-        value: i32,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn send<T: Into<event::Event>>(&mut self, event: T, value: i32) -> Result {
         let event = event.into();
         self.write(event.kind(), event.code(), value).await
     }
 
     /// Send a press event.
-    pub async fn press<T: event::Press>(
-        &mut self,
-        event: &T,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn press<T: event::Press>(&mut self, event: &T) -> Result {
         self.write(event.kind(), event.code(), 1).await
     }
 
     /// Send a release event.
-    pub async fn release<T: event::Release>(
-        &mut self,
-        event: &T,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn release<T: event::Release>(&mut self, event: &T) -> Result {
         self.write(event.kind(), event.code(), 0).await
     }
 
     /// Send a press and release event.
-    pub async fn click<T: event::Press + event::Release>(
-        &mut self,
-        event: &T,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn click<T: event::Press + event::Release>(&mut self, event: &T) -> Result {
         self.press(event).await?;
         self.release(event).await?;
 
@@ -89,11 +73,7 @@ impl Device {
     }
 
     /// Send a relative or absolute positioning event.
-    pub async fn position<T: event::Position>(
-        &mut self,
-        event: &T,
-        value: i32,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn position<T: event::Position>(&mut self, event: &T, value: i32) -> Result {
         self.write(event.kind(), event.code(), value).await
     }
 }

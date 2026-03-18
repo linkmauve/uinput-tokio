@@ -29,5 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     device.click(&keyboard::Key::D).await?;
     device.click(&keyboard::Key::Enter).await?;
 
-    device.synchronize().await
+    device.synchronize().await?;
+
+    Ok(())
 }
