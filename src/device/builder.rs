@@ -272,10 +272,10 @@ impl Builder {
     /// Create the defined device.
     pub async fn create(self) -> Result<Device, Box<dyn std::error::Error>> {
         let fd = self.file.as_raw_fd();
-        unsafe {
-            let ptr = &self.def as *const _ as *const u8;
-            let size = mem::size_of_val(&self.def);
+        let ptr = &self.def as *const _ as *const u8;
+        let size = mem::size_of_val(&self.def);
 
+        unsafe {
             unistd::write(self.file.as_fd(), slice::from_raw_parts(ptr, size))?;
             Errno::result(ui_dev_create(fd)).unwrap();
         }

@@ -23,25 +23,23 @@ impl Device {
         code: c_int,
         value: c_int,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        unsafe {
-            let mut event = input_event {
-                time: timeval {
-                    tv_sec: 0,
-                    tv_usec: 0,
-                },
-                kind: kind as u16,
-                code: code as u16,
-                value: value as i32,
-            };
+        let mut event = input_event {
+            time: timeval {
+                tv_sec: 0,
+                tv_usec: 0,
+            },
+            kind: kind as u16,
+            code: code as u16,
+            value: value as i32,
+        };
 
-            gettimeofday(&mut event.time, ptr::null_mut());
+        unsafe { gettimeofday(&mut event.time, ptr::null_mut()) };
 
-            let ptr = &event as *const _ as *const u8;
-            let size = mem::size_of_val(&event);
+        let ptr = &event as *const _ as *const u8;
+        let size = mem::size_of_val(&event);
 
-            let content = slice::from_raw_parts(ptr, size);
-            self.file.write_all(content).await?;
-        }
+        let content = unsafe { slice::from_raw_parts(ptr, size) };
+        self.file.write_all(content).await?;
 
         Ok(())
     }
@@ -101,8 +99,6 @@ impl Device {
 impl Drop for Device {
     fn drop(&mut self) {
         let fd = self.file.as_raw_fd();
-        unsafe {
-            ui_dev_destroy(fd);
-        }
+        unsafe { ui_dev_destroy(fd) };
     }
 }
