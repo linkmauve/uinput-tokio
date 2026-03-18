@@ -1,6 +1,7 @@
 use nix;
 use std::ffi;
 use std::fmt;
+use std::io;
 
 #[cfg(feature = "udev")]
 use udev;
@@ -34,6 +35,12 @@ impl From<ffi::NulError> for Error {
 impl From<nix::Error> for Error {
     fn from(value: nix::Error) -> Self {
         Error::Nix(value)
+    }
+}
+
+impl From<io::Error> for Error {
+    fn from(value: io::Error) -> Self {
+        Error::IoError(value)
     }
 }
 
