@@ -8,7 +8,7 @@ use nix::{self, unistd};
 use nix::{errno::Errno, fcntl, sys::stat};
 use std::{ffi::CString, os::{fd::AsFd, unix::prelude::AsRawFd}};
 use std::{mem, slice};
-use std::{os::unix::prelude::FromRawFd, path::Path};
+use std::path::Path;
 
 #[cfg(feature = "udev")]
 use udev;
@@ -23,21 +23,17 @@ pub struct Builder {
 impl Builder {
     /// Create a builder from the specified path.
     pub fn open<P: AsRef<Path>>(path: P) -> Result<Self, UInputError> {
-        // let mut options = tokio::fs::OpenOptions::new();
-        // fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_NONBLOCK, stat::Mode::empty()
-        // options.write(true).mode(0);
-        unsafe {
-            let fd = fcntl::open(
-                path.as_ref(),
-                fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_NONBLOCK,
-                stat::Mode::empty(),
-            )?;
-            Ok(Builder {
-                file: tokio::fs::File::from_raw_fd(fd),
-                def: mem::zeroed(),
-                abs: None,
-            })
-        }
+        let fd = fcntl::open(
+            path.as_ref(),
+            fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_NONBLOCK,
+            stat::Mode::empty(),
+        )?;
+        let file = std::fs::File::from(fd);
+        Ok(Builder {
+            file: tokio::fs::File::from(file),
+            def: unsafe { mem::zeroed() },
+            abs: None,
+        })
     }
 
     #[cfg(feature = "udev")]
