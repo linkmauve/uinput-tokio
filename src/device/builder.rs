@@ -13,6 +13,36 @@ use std::{os::unix::prelude::FromRawFd, path::Path};
 #[cfg(feature = "udev")]
 use udev;
 
+/// Bus type the evdev device should belong to.
+#[repr(u16)]
+pub enum Bus {
+    Pci = 0x01,
+    IsaPnp = 0x02,
+    Usb = 0x03,
+    Hil = 0x04,
+    Bluetooth = 0x05,
+    Virtual = 0x06,
+
+    Isa = 0x10,
+    I8042 = 0x11,
+    XtKbd = 0x12,
+    Rs232 = 0x13,
+    Gameport = 0x14,
+    Parport = 0x15,
+    Amiga = 0x16,
+    Adb = 0x17,
+    I2c = 0x18,
+    Host = 0x19,
+    Gsc = 0x1a,
+    Atari = 0x1b,
+    Spi = 0x1c,
+    Rmi = 0x1d,
+    Cec = 0x1e,
+    IntelIshtp = 0x1f,
+    AmdSfh = 0x20,
+    Sdw = 0x21,
+}
+
 /// Device builder.
 pub struct Builder {
     file: tokio::fs::File,
@@ -80,8 +110,8 @@ impl Builder {
     }
 
     /// Set the bus type.
-    pub fn bus(mut self, value: u16) -> Self {
-        self.def.id.bustype = value;
+    pub fn bus(mut self, value: Bus) -> Self {
+        self.def.id.bustype = value as u16;
         self
     }
 
